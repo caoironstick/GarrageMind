@@ -1,0 +1,99 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Inter', system-ui, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-garage-900 text-garage-100 antialiased;
+    min-height: 100vh;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-garage-800;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-garage-500 rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-garage-400;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-accent-gold text-garage-900 font-semibold px-4 py-2 rounded-lg hover:bg-accent-gold/90 transition-all duration-200 shadow-lg hover:shadow-showcase;
+  }
+
+  .btn-secondary {
+    @apply bg-garage-600 text-garage-100 font-medium px-4 py-2 rounded-lg hover:bg-garage-500 transition-all duration-200;
+  }
+
+  .btn-outline {
+    @apply border border-garage-400 text-garage-100 font-medium px-4 py-2 rounded-lg hover:bg-garage-700 hover:border-garage-300 transition-all duration-200;
+  }
+
+  .card {
+    @apply bg-garage-800 rounded-xl p-4 shadow-card border border-garage-700;
+  }
+
+  .input-field {
+    @apply bg-garage-700 border border-garage-600 text-garage-100 px-4 py-2 rounded-lg focus:outline-none focus:border-accent-gold transition-colors duration-200;
+  }
+
+  .badge {
+    @apply px-2 py-1 rounded-full text-xs font-medium;
+  }
+
+  .badge-gold {
+    @apply bg-accent-gold/20 text-accent-gold;
+  }
+
+  .badge-silver {
+    @apply bg-accent-silver/20 text-accent-silver;
+  }
+
+  .badge-bronze {
+    @apply bg-accent-bronze/20 text-accent-bronze;
+  }
+
+  .badge-green {
+    @apply bg-accent-green/20 text-accent-green;
+  }
+
+  .badge-blue {
+    @apply bg-accent-blue/20 text-accent-blue;
+  }
+}
+
+@layer utilities {
+  .text-gradient {
+    background: linear-gradient(135deg, #d4af37, #f4d03f);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .glass-effect {
+    background: rgba(18, 18, 26, 0.8);
+    backdrop-filter: blur(12px);
+  }
+
+  .showcase-glow {
+    box-shadow: 0 0 30px rgba(212, 175, 55, 0.2),
+                0 0 60px rgba(212, 175, 55, 0.1);
+  }
+}
