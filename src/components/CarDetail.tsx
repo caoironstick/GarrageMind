@@ -1,5 +1,5 @@
 import Image from 'next/image'
-import { X, Edit, Trash2, Camera, Tag, Calendar, DollarSign, MapPin, Info } from 'lucide-react'
+import { X, Edit, Trash2, Camera, Tag, Calendar, DollarSign, MapPin, Info, BookOpen, TrendingUp, Palette } from 'lucide-react'
 import { cn, formatPrice, formatDate, getConditionLabel, getConditionColor } from '@/utils/helpers'
 import type { CarModel } from '@/types'
 
@@ -114,6 +114,33 @@ export function CarDetail({ car, onClose, onEdit, onDelete }: CarDetailProps) {
                   <p className="text-garage-300 text-sm">{car.notes}</p>
                 </div>
               )}
+
+              <div className="pt-4 border-t border-garage-700">
+                <h3 className="font-semibold text-garage-100 mb-3">AI功能</h3>
+                <div className="grid grid-cols-3 gap-2">
+                  <a
+                    href={`/ai-test?carId=${car.id}&action=encyclopedia`}
+                    className="flex flex-col items-center gap-2 p-3 rounded-lg bg-garage-700/50 hover:bg-garage-700 transition-colors"
+                  >
+                    <BookOpen className="w-5 h-5 text-accent-blue" />
+                    <span className="text-xs text-garage-200">真车百科</span>
+                  </a>
+                  <a
+                    href={`/ai-test?carId=${car.id}&action=valuation`}
+                    className="flex flex-col items-center gap-2 p-3 rounded-lg bg-garage-700/50 hover:bg-garage-700 transition-colors"
+                  >
+                    <TrendingUp className="w-5 h-5 text-accent-green" />
+                    <span className="text-xs text-garage-200">价值评估</span>
+                  </a>
+                  <a
+                    href={`/ai-test?carId=${car.id}&action=design`}
+                    className="flex flex-col items-center gap-2 p-3 rounded-lg bg-garage-700/50 hover:bg-garage-700 transition-colors"
+                  >
+                    <Palette className="w-5 h-5 text-accent-bronze" />
+                    <span className="text-xs text-garage-200">改装设计</span>
+                  </a>
+                </div>
+              </div>
             </div>
 
             {car.images.length > 1 && (

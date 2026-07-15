@@ -2,10 +2,11 @@
 
 import { useState, type FormEvent } from 'react'
 import Image from 'next/image'
-import { ArrowLeft, Upload, Plus, X, Sparkles } from 'lucide-react'
+import { ArrowLeft, Upload, Plus, X, Sparkles, Loader2, CheckCircle } from 'lucide-react'
 import { Layout } from '@/components/Layout'
 import { useAuth } from '@/hooks/useAuth'
 import { useCollection } from '@/hooks/useCollection'
+import { aiClient, promptTemplates } from '@/lib/ai'
 import { cn, generateId } from '@/utils/helpers'
 import type { CarModel } from '@/types'
 
@@ -33,6 +34,55 @@ export default function AddCarPage() {
   const [newTag, setNewTag] = useState('')
   const [loading, setLoading] = useState(false)
   const [showRecognition, setShowRecognition] = useState(false)
+  const [recognizing, setRecognizing] = useState(false)
+  const [recognitionResult, setRecognitionResult] = useState<Record<string, unknown> | null>(null)
+  const [recognitionError, setRecognitionError] = useState('')
+
+  const handleAIAnalysis = async () => {
+    const primaryImage = images.find((img) => img.is_primary) || images[0]
+    if (!primaryImage) {
+      setRecognitionError('请先上传车模图片')
+      return
+    }
+
+    setRecognizing(true)
+    setRecognitionError('')
+    setRecognitionResult(null)
+
+    try {
+      console.log('Starting AI analysis with image:', primaryImage.url.substring(0, 100) + '...')
+      
+      const response = await aiClient.analyzeImage(primaryImage.url, promptTemplates.identification)
+      console.log('AI analysis response:', response)
+      
+      setRecognitionResult(response)
+
+      if (response && typeof response === 'object' && !('raw' in response)) {
+        const result = response as Record<string, unknown>
+        
+        const newFormData: typeof formData = {
+          ...formData,
+          brand: typeof result.brand === 'string' && result.brand.trim() ? result.brand.trim() : formData.brand,
+          model: typeof result.model === 'string' && result.model.trim() ? result.model.trim() : formData.model,
+          year: typeof result.year === 'number' && result.year > 1900 && result.year <= new Date().getFullYear() ? result.year : formData.year,
+          scale: typeof result.scale === 'string' && result.scale.trim() ? result.scale.trim() : formData.scale,
+          color: typeof result.color === 'string' && result.color.trim() ? result.color.trim() : formData.color,
+          manufacturer: typeof result.manufacturer === 'string' && result.manufacturer.trim() ? result.manufacturer.trim() : formData.manufacturer,
+        }
+
+        console.log('Updating form data:', newFormData)
+        setFormData(newFormData)
+      } else if (response && typeof response === 'object' && 'raw' in response) {
+        setRecognitionError('AI返回格式异常，请手动填写')
+        console.warn('AI response format issue:', response)
+      }
+    } catch (err) {
+      setRecognitionError('识别失败：' + (err as Error).message)
+      console.error('AI识别错误:', err)
+    } finally {
+      setRecognizing(false)
+    }
+  }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -191,12 +241,91 @@ export default function AddCarPage() {
             </button>
 
             {showRecognition && (
-              <div className="mt-4 p-4 bg-garage-700/50 rounded-lg">
+              <div className="mt-4 p-4 bg-garage-700/50 rounded-lg space-y-4">
                 <p className="text-sm text-garage-300">
                   上传清晰的车模图片，AI 将自动识别品牌、车型、年份等信息。
-                  <br />
-                  <span className="text-accent-gold">功能开发中...</span>
                 </p>
+                
+                <button
+                  onClick={handleAIAnalysis}
+                  disabled={recognizing || images.length === 0}
+                  className={cn(
+                    'w-full py-3 rounded-lg font-medium flex items-center justify-center gap-2 transition-colors',
+                    recognizing || images.length === 0
+                      ? 'bg-garage-600 text-garage-400 cursor-not-allowed'
+                      : 'bg-accent-gold text-garage-900 hover:bg-accent-bronze'
+                  )}
+                >
+                  {recognizing ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      AI识别中...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-5 h-5" />
+                      开始AI识别
+                    </>
+                  )}
+                </button>
+
+                {recognitionError && (
+                  <div className="p-3 bg-red-900/20 rounded-lg text-red-300 text-sm">
+                    {recognitionError}
+                  </div>
+                )}
+
+                {recognitionResult && (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2 text-green-400">
+                      <CheckCircle className="w-5 h-5" />
+                      <span className="font-medium">识别完成</span>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                      {(recognitionResult as Record<string, string>).brand && (
+                        <div className="bg-garage-600/50 rounded-lg p-3">
+                          <p className="text-garage-400 text-xs">品牌</p>
+                          <p className="text-garage-100 font-medium text-sm">{(recognitionResult as Record<string, string>).brand}</p>
+                        </div>
+                      )}
+                      {(recognitionResult as Record<string, string>).model && (
+                        <div className="bg-garage-600/50 rounded-lg p-3">
+                          <p className="text-garage-400 text-xs">车型</p>
+                          <p className="text-garage-100 font-medium text-sm">{(recognitionResult as Record<string, string>).model}</p>
+                        </div>
+                      )}
+                      {(recognitionResult as Record<string, number>).year && (
+                        <div className="bg-garage-600/50 rounded-lg p-3">
+                          <p className="text-garage-400 text-xs">年份</p>
+                          <p className="text-garage-100 font-medium text-sm">{(recognitionResult as Record<string, number>).year}</p>
+                        </div>
+                      )}
+                      {(recognitionResult as Record<string, string>).scale && (
+                        <div className="bg-garage-600/50 rounded-lg p-3">
+                          <p className="text-garage-400 text-xs">比例</p>
+                          <p className="text-garage-100 font-medium text-sm">{(recognitionResult as Record<string, string>).scale}</p>
+                        </div>
+                      )}
+                      {(recognitionResult as Record<string, string>).color && (
+                        <div className="bg-garage-600/50 rounded-lg p-3">
+                          <p className="text-garage-400 text-xs">颜色</p>
+                          <p className="text-garage-100 font-medium text-sm">{(recognitionResult as Record<string, string>).color}</p>
+                        </div>
+                      )}
+                      {(recognitionResult as Record<string, string>).manufacturer && (
+                        <div className="bg-garage-600/50 rounded-lg p-3">
+                          <p className="text-garage-400 text-xs">制造商</p>
+                          <p className="text-garage-100 font-medium text-sm">{(recognitionResult as Record<string, string>).manufacturer}</p>
+                        </div>
+                      )}
+                    </div>
+
+                    <p className="text-xs text-garage-400">
+                      识别结果已自动填充到表单中，可手动修正
+                    </p>
+                  </div>
+                )}
               </div>
             )}
           </div>

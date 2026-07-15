@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Menu, X, Home, User as UserIcon, Search, Plus, BarChart3, Settings, LogOut } from 'lucide-react'
+import { Menu, X, Home, User as UserIcon, Search, Plus, BarChart3, Settings, LogOut, Bot } from 'lucide-react'
 import { cn, getInitials } from '@/utils/helpers'
 import type { User } from '@/types'
 
@@ -18,6 +18,7 @@ export function Layout({ children, user, onSignOut, onEnterGuestMode }: LayoutPr
     { label: '统计', href: '/dashboard', icon: BarChart3 },
     { label: '添加', href: '/add-car', icon: Plus },
     { label: '搜索', href: '/search', icon: Search },
+    { label: 'AI助手', href: '/ai-test', icon: Bot },
   ]
 
   return (

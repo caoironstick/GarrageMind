@@ -46,7 +46,7 @@ export function useCollection(userId: string | null) {
     if (!userId) return
 
     setLoading(true)
-    let query = supabase.from('car_models').select('*').eq('user_id', userId)
+    let query = supabase.from('car_models').select('*, car_images(*)').eq('user_id', userId)
 
     if (filters) {
       if (filters.brand) query = query.ilike('brand', `%${filters.brand}%`)
@@ -63,7 +63,11 @@ export function useCollection(userId: string | null) {
 
     const { data, error } = await query
     if (!error && data) {
-      setCars(data)
+      const transformedData = data.map((car: Record<string, unknown>) => ({
+        ...car,
+        images: (car.car_images as unknown[]) || [],
+      }))
+      setCars(transformedData as CarModel[])
     }
     setLoading(false)
   }, [userId, isGuestMode])
@@ -76,9 +80,12 @@ export function useCollection(userId: string | null) {
 
     const { data, error } = await supabase
       .from('car_models')
-      .select('*')
+      .select('*, car_images(*)')
       .eq('id', id)
       .single()
+    if (data) {
+      data.images = data.car_images || []
+    }
     return { data, error }
   }, [isGuestMode])
 
@@ -105,10 +112,23 @@ export function useCollection(userId: string | null) {
 
     if (!userId) return { error: new Error('用户未登录') }
 
+    const { images, ...carData } = car
+
     const { data, error } = await supabase
       .from('car_models')
-      .insert([{ ...car, user_id: userId }])
+      .insert([{ ...carData, user_id: userId }])
       .select()
+
+    if (!error && data && data[0] && images && images.length > 0) {
+      const carId = data[0].id
+      const imageData = images.map(img => ({
+        car_id: carId,
+        url: img.url,
+        type: img.type,
+        is_primary: img.is_primary,
+      }))
+      await supabase.from('car_images').insert(imageData)
+    }
 
     if (!error && data) {
       setCars((prev) => [data[0], ...prev])
@@ -132,11 +152,24 @@ export function useCollection(userId: string | null) {
       return { data: updated ? [{ ...updated, ...updates }] : null, error: null }
     }
 
+    const { images, ...updateData } = updates
+
     const { data, error } = await supabase
       .from('car_models')
-      .update(updates)
+      .update(updateData)
       .eq('id', id)
       .select()
+
+    if (!error && data && images && images.length > 0) {
+      await supabase.from('car_images').delete().eq('car_id', id)
+      const imageData = images.map(img => ({
+        car_id: id,
+        url: img.url,
+        type: img.type,
+        is_primary: img.is_primary,
+      }))
+      await supabase.from('car_images').insert(imageData)
+    }
 
     if (!error && data) {
       setCars((prev) => prev.map((car) => (car.id === id ? { ...car, ...data[0] } : car)))

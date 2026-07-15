@@ -12,7 +12,8 @@ interface CarCardProps {
 }
 
 export function CarCard({ car, onView, onEdit, onDelete, showActions = true }: CarCardProps) {
-  const primaryImage = car.images.find((img) => img.is_primary) || car.images[0]
+  const images = car.images || []
+  const primaryImage = images.find((img) => img.is_primary) || images[0]
 
   return (
     <div className="group relative card overflow-hidden hover:shadow-showcase transition-all duration-300">
